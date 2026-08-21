@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mini-Temporal Dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Mini-Temporal</h1>
+      <p>Crash-safe workflow engine operations</p>
+    </header>
+    <section class="grid">
+      <article><span>Workflows</span><strong id="workflows">0</strong></article>
+      <article><span>Workers online</span><strong id="workers">0</strong></article>
+      <article><span>Retries</span><strong id="retries">0</strong></article>
+      <article><span>DLQ</span><strong id="dlq">0</strong></article>
+      <article><span>Throughput / sec</span><strong id="throughput">0</strong></article>
+      <article><span>p50 latency ms</span><strong id="latency">0</strong></article>
+      <article><span>p95/p99 latency ms</span><strong id="tailLatency">0 / 0</strong></article>
+    </section>
+    <section class="panel">
+      <h2>Activity states</h2>
+      <div id="activities"></div>
+    </section>
+    <section class="panel">
+      <h2>Recent failures</h2>
+      <pre id="failures">Loading...</pre>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

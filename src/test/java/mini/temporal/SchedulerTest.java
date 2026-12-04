@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+/** Unit tests for scheduler retry delay behavior; these tests need no running database. */
 class SchedulerTest {
   @Test
   void backoffGrowsWithAttemptsAndHasBoundedJitter() {

@@ -1,0 +1,40 @@
+name: Java CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: jdbc:postgresql://localhost:5432/temporal
+      DATABASE_USER: temporal
+      DATABASE_PASSWORD: temporal
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: temporal
+          POSTGRES_USER: temporal
+          POSTGRES_PASSWORD: temporal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U temporal -d temporal"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Test and package
+        run: mvn --batch-mode verify

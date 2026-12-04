@@ -8,8 +8,10 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Reads and appends the durable, ordered event history for workflows. */
 public final class EventStore {
   public List<EventRow> load(Connection c, String workflowId) throws SQLException {
+    // Sequence order is essential: replay must observe events in the order they committed.
     try (PreparedStatement ps = c.prepareStatement(
         "SELECT seq,event_type,payload FROM workflow_events WHERE workflow_id=? ORDER BY seq")) {
       ps.setString(1, workflowId);
@@ -29,6 +31,7 @@ public final class EventStore {
   }
 
   public void append(Connection c, String workflowId, String type, JsonNode payload) throws SQLException {
+    // Callers append within their state-change transaction so event and state commit together.
     try (PreparedStatement ps = c.prepareStatement("""
         INSERT INTO workflow_events(workflow_id, seq, event_type, payload)
         VALUES (?, COALESCE((SELECT max(seq)+1 FROM workflow_events WHERE workflow_id=?), 1), ?, ?::jsonb)

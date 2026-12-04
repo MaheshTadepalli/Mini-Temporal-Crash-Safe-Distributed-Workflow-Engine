@@ -1,4 +1,11 @@
 
 target/
+dependency-reduced-pom.xml
 *.class
+.env
+*.dump
+certs/*
+infra/aws/node_modules/
+infra/aws/cdk.out/
+.tools/
 

@@ -1,5 +1,6 @@
 package mini.temporal;
 
+/** Single jar entry point that routes to engine, worker, or command-line client mode. */
 public final class App {
   private App() {}
 
@@ -11,6 +12,12 @@ public final class App {
     }
     if ("client".equalsIgnoreCase(mode)) {
       ClientApp.main(args);
+      return;
+    }
+    if ("migrate".equalsIgnoreCase(mode)) {
+      try (Db db = new Db()) {
+        db.migrate();
+      }
       return;
     }
     EngineApp.main(args);

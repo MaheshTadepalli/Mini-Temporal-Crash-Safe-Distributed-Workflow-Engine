@@ -1,3 +1,4 @@
+# Starts workflows, stops workers mid-run, restarts them, and records eventual completion time.
 param(
   [int]$Workflows = 40,
   [int]$Activities = 3

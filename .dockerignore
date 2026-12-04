@@ -1,0 +1,12 @@
+.git
+.github
+.idea
+.vscode
+target
+infra/aws/node_modules
+infra/aws/cdk.out
+.env
+*.dump
+certs
+scripts
+src/test

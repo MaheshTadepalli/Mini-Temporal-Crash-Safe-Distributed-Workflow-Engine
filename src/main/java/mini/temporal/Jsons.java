@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+/** Shared Jackson helpers keep JSON input/output consistent across database and gRPC code. */
 public final class Jsons {
   public static final ObjectMapper MAPPER = new ObjectMapper();
 

@@ -1,36 +1,55 @@
+# Runtime topology: one PostgreSQL database, one engine, and any number of identical workers.
 services:
   postgres:
     image: postgres:16
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: temporal
-      POSTGRES_PASSWORD: temporal
-      POSTGRES_DB: temporal
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${POSTGRES_USER:-temporal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-temporal}
+      POSTGRES_DB: ${POSTGRES_DB:-temporal}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U temporal -d temporal"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 2s
       timeout: 2s
       retries: 30
     volumes:
-      - ./src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+      - temporal-data:/var/lib/postgresql/data
 
   engine:
     build: .
     command: ["engine"]
+    restart: unless-stopped
     environment:
-      DATABASE_URL: jdbc:postgresql://postgres:5432/temporal
-      DATABASE_USER: temporal
-      DATABASE_PASSWORD: temporal
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-temporal}
+      DATABASE_USER: ${POSTGRES_USER:-temporal}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-temporal}
+      DATABASE_CONNECT_RETRIES: 5
+      DATABASE_CONNECTION_TIMEOUT_MS: 3000
+      ENGINE_WORKER_TOKEN: ${ENGINE_WORKER_TOKEN:-local-dev-worker-token}
+      ENGINE_OPERATOR_TOKEN: ${ENGINE_OPERATOR_TOKEN:-local-dev-operator-token}
+      APP_ENV: ${APP_ENV:-development}
+      DASHBOARD_TRUST_PROXY: ${DASHBOARD_TRUST_PROXY:-false}
+      TRUSTED_TLS_TERMINATION: ${TRUSTED_TLS_TERMINATION:-false}
+      GRPC_TLS: ${GRPC_TLS:-false}
+      ENGINE_TLS: ${GRPC_TLS:-false}
+      GRPC_TLS_CERT: /run/certs/server.crt
+      GRPC_TLS_KEY: /run/certs/server.key
       ACTIVITY_LEASE_SECONDS: 5
       WORKER_LEASE_SECONDS: 10
       MAX_ATTEMPTS: 5
     ports:
-      - "50051:50051"
-      - "8080:8080"
+      - "127.0.0.1:50051:50051"
+      - "127.0.0.1:8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
+    volumes:
+      - ./certs:/run/certs:ro
+    healthcheck:
+      test: ["CMD", "java", "-cp", "/app/mini-temporal.jar", "mini.temporal.HealthProbe"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
   worker:
     build: .
@@ -41,5 +60,30 @@ services:
       WORKER_NAME: worker-1
       ACTIVITY_MS: ${ACTIVITY_MS:-25}
       FAIL_PERCENT: ${FAIL_PERCENT:-0}
+      EXTERNAL_API_URL: ${EXTERNAL_API_URL:-}
+      ENGINE_WORKER_TOKEN: ${ENGINE_WORKER_TOKEN:-local-dev-worker-token}
+      ENGINE_TLS: ${GRPC_TLS:-false}
+      APP_ENV: ${APP_ENV:-development}
     depends_on:
       - engine
+    restart: unless-stopped
+
+  tests:
+    image: maven:3.9.8-eclipse-temurin-21
+    profiles: [test]
+    working_dir: /workspace
+    command: ["mvn", "--batch-mode", "verify"]
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-temporal}
+      DATABASE_USER: ${POSTGRES_USER:-temporal}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-temporal}
+    volumes:
+      - .:/workspace
+      - maven-cache:/root/.m2
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  temporal-data:
+  maven-cache:

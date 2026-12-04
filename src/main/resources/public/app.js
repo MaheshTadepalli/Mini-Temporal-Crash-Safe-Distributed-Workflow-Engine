@@ -1,7 +1,22 @@
+// Poll the protected stats endpoint; keep the operator token only for this browser session.
+let apiToken = sessionStorage.getItem('engineApiToken') || '';
+
 async function refresh() {
-  const res = await fetch('/api/stats');
+  const headers = apiToken ? { Authorization: `Bearer ${apiToken}` } : {};
+  let res = await fetch('/api/stats', { headers });
+  if (res.status === 401) {
+    apiToken = prompt('Enter the engine API token') || '';
+    if (!apiToken) return;
+    sessionStorage.setItem('engineApiToken', apiToken);
+    res = await fetch('/api/stats', { headers: { Authorization: `Bearer ${apiToken}` } });
+  }
+  if (!res.ok) {
+    document.getElementById('failures').textContent = `Dashboard data unavailable (${res.status})`;
+    return;
+  }
   const data = await res.json();
   document.getElementById('workflows').textContent = `${data.workflows.completed}/${data.workflows.total}`;
+  document.getElementById('failed').textContent = data.workflows.failed;
   document.getElementById('workers').textContent = data.workers.online;
   document.getElementById('retries').textContent = data.activities.retry_wait + data.activities.leased_attempts;
   document.getElementById('dlq').textContent = data.activities.dlq;

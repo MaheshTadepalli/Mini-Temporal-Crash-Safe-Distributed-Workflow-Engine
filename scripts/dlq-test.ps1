@@ -1,3 +1,4 @@
+# Forces worker failures so activities exercise retry backoff and eventually enter the DLQ.
 param(
   [int]$Workflows = 5,
   [int]$Activities = 2

@@ -1,3 +1,5 @@
+-- Durable schema: workflow_events is replay history; the other tables are indexes/current state for execution.
+-- Each SQL state change and its corresponding event are committed together by the Java transaction.
 CREATE TABLE IF NOT EXISTS workflows (
   workflow_id TEXT PRIMARY KEY,
   workflow_type TEXT NOT NULL,
@@ -17,6 +19,8 @@ CREATE TABLE IF NOT EXISTS workflow_events (
 );
 
 CREATE INDEX IF NOT EXISTS workflow_events_created_idx ON workflow_events(created_at);
+CREATE INDEX IF NOT EXISTS workflows_running_created_idx ON workflows(created_at) WHERE status='RUNNING';
+CREATE INDEX IF NOT EXISTS workflows_completed_updated_idx ON workflows(updated_at DESC) WHERE status='COMPLETED';
 
 CREATE TABLE IF NOT EXISTS workers (
   worker_id TEXT PRIMARY KEY,
@@ -33,6 +37,7 @@ CREATE TABLE IF NOT EXISTS activities (
   activity_type TEXT NOT NULL,
   idempotency_key TEXT NOT NULL UNIQUE,
   input JSONB NOT NULL,
+  result TEXT,
   status TEXT NOT NULL CHECK (status IN ('SCHEDULED', 'LEASED', 'COMPLETED', 'RETRY_WAIT', 'DLQ')),
   attempt INT NOT NULL DEFAULT 0,
   max_attempts INT NOT NULL,
@@ -53,6 +58,7 @@ CREATE TABLE IF NOT EXISTS activity_side_effects (
   worker_id TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX IF NOT EXISTS activity_side_effects_created_idx ON activity_side_effects(created_at DESC);
 
 CREATE TABLE IF NOT EXISTS activity_attempt_events (
   id BIGSERIAL PRIMARY KEY,
@@ -81,6 +87,8 @@ CREATE TABLE IF NOT EXISTS dlq (
   error TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE UNIQUE INDEX IF NOT EXISTS dlq_activity_id_uq ON dlq(activity_id);
+CREATE INDEX IF NOT EXISTS dlq_created_idx ON dlq(created_at DESC);
 
 CREATE TABLE IF NOT EXISTS metrics (
   metric_name TEXT PRIMARY KEY,

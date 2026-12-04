@@ -1,0 +1,34 @@
+name: AWS infrastructure validation
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: infra/aws
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: infra/aws/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Synthesize without deploying
+        run: >-
+          npm run synth -- --quiet
+          --context domainName=workflow.example.com
+          --context certificateArn=arn:aws:acm:us-east-1:123456789012:certificate/00000000-0000-0000-0000-000000000000
+          --context hostedZoneId=Z0123456789
+          --context authDomainPrefix=mini-temporal-ci-1234567890
+          --context imageTag=0123456789abcdef0123456789abcdef01234567
+          --context alarmEmail=ops@example.com
